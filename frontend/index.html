@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meizy — Sistema de Precisão</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #070A08;
+      --sidebar:  #090D0A;
+      --panel:    #0D1210;
+      --card:     #101510;
+      --card2:    #0F1410;
+      --border:   #1A2A1E;
+      --neon:     #00FF88;
+      --neon-dim: rgba(0,255,136,0.1);
+      --neon-glow: 0 0 16px rgba(0,255,136,0.35);
+      --text:     #DFF0E8;
+      --muted:    #4A6654;
+      --red:      #FF3355;
+      --yellow:   #FFD060;
+      --radius:   8px;
+    }
+
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ══════════════════════════════
+       AUTH SCREEN
+    ══════════════════════════════ */
+    #screen-auth {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: var(--bg); align-items: center; justify-content: center;
+      flex-direction: column;
+    }
+    #screen-auth.show { display: flex; }
+
+    .auth-logo { font-size: 34px; font-weight: 900; color: var(--neon); letter-spacing: -1px;
+      text-shadow: 0 0 24px rgba(0,255,136,0.5); margin-bottom: 6px; }
+    .auth-sub { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 32px; }
+    .auth-card {
+      width: 100%; max-width: 380px; background: var(--card);
+      border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px;
+    }
+    .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .auth-tab {
+      flex: 1; padding: 10px; background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 13px; font-weight: 600;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: color .2s;
+    }
+    .auth-tab.active { color: var(--neon); border-bottom-color: var(--neon); }
+    .auth-form-panel { display: none; flex-direction: column; gap: 14px; }
+    .auth-form-panel.active { display: flex; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+    .field input {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 9px 12px; font-size: 13px; outline: none;
+      transition: border-color .2s;
+    }
+    .field input:focus { border-color: var(--neon); }
+    .btn-auth {
+      width: 100%; padding: 11px; background: var(--neon); color: #030A04;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: filter .2s;
+    }
+    .btn-auth:hover { filter: brightness(1.1); }
+    .btn-auth:disabled { opacity: .5; cursor: not-allowed; }
+    .auth-switch { text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .auth-switch a { color: var(--neon); cursor: pointer; }
+
+    /* ══════════════════════════════
+       APP SHELL
+    ══════════════════════════════ */
+    #screen-app {
+      display: none; height: 100vh; width: 100vw; flex-direction: row;
+    }
+    #screen-app.show { display: flex; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 190px; flex-shrink: 0; background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; height: 100vh;
+    }
+    .sidebar-header {
+      padding: 18px 16px 14px; border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo { font-size: 20px; font-weight: 900; color: var(--neon);
+      letter-spacing: -1px; text-shadow: 0 0 14px rgba(0,255,136,0.4); }
+    .sidebar-tagline { font-size: 9px; color: var(--muted); letter-spacing: 1.5px;
+      text-transform: uppercase; margin-top: 2px; }
+
+    .sidebar-nav { flex: 1; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: 6px; cursor: pointer; color: var(--muted); font-size: 12px;
+      font-weight: 500; border-left: 2px solid transparent; transition: all .15s;
+    }
+    .nav-item:hover { background: var(--neon-dim); color: var(--text); }
+    .nav-item.active {
+      background: var(--neon-dim); color: var(--neon);
+      border-left-color: var(--neon);
+    }
+    .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+    .nav-sq {
+      display: inline-block; width: 7px; height: 7px;
+      border: 1.5px solid var(--muted); border-radius: 2px; vertical-align: middle;
+    }
+    .nav-item.active .nav-sq { background: var(--neon); border-color: var(--neon); }
+
+    .sidebar-bottom { padding: 8px; border-top: 1px solid var(--border); }
+    .sidebar-report {
+      width: 100%; padding: 9px 12px; background: var(--neon-dim);
+      border: 1px solid rgba(0,255,136,0.25); border-radius: 6px;
+      color: var(--neon); font-size: 11px; font-weight: 700;
+      cursor: pointer; text-align: center; margin-bottom: 8px;
+      transition: background .2s;
+    }
+    .sidebar-report:hover { background: rgba(0,255,136,0.18); }
+
+    /* MAIN WRAPPER */
+    .main-wrapper {
+      flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    }
+
+    /* HEADER */
+    .app-header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 20px; height: 52px; flex-shrink: 0;
+      background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .header-title-block .h-main { font-size: 14px; font-weight: 700; color: var(--text); }
+    .header-title-block .h-sub { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .header-search {
+      flex: 1; max-width: 280px; position: relative;
+    }
+    .header-search input {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      color: var(--text); border-radius: 20px; padding: 6px 12px 6px 32px;
+      font-size: 12px; outline: none; transition: border-color .2s;
+    }
+    .header-search input:focus { border-color: rgba(0,255,136,0.4); }
+    .header-search .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 12px; color: var(--muted); pointer-events: none;
+    }
+    .header-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    .header-icon-btn {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--card);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 14px; transition: border-color .2s;
+    }
+    .header-icon-btn:hover { border-color: var(--neon); }
+    .notif-dot { position: relative; }
+    .notif-dot::after {
+      content: ''; position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; background: var(--red); border-radius: 50%;
+      border: 1.5px solid var(--panel);
+    }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--neon-dim); border: 1.5px solid var(--neon);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--neon); cursor: pointer;
+    }
+
+    /* SCROLLABLE CONTENT */
+    .main-content {
+      flex: 1; overflow-y: auto; padding: 16px 20px 0;
+    }
+
+    /* STATUS BAR */
+    .status-bar {
+      height: 26px; flex-shrink: 0; background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; font-size: 10px; color: var(--muted); letter-spacing: .5px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--neon);
+      box-shadow: 0 0 6px var(--neon); display: inline-block; margin-right: 5px; }
+    .status-right { display: flex; align-items: center; gap: 16px; }
+
+    /* ══════════════════════════════
+       VIEWS
+    ══════════════════════════════ */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── KPI Grid ── */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+    }
+    .kpi-label { font-size: 9px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .kpi-delta {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+    }
+    .kpi-delta.up   { background: rgba(0,255,136,0.12); color: var(--neon); }
+    .kpi-delta.down { background: rgba(255,51,85,0.12);  color: var(--red); }
+    .kpi-delta.flat { background: rgba(255,208,96,0.12); color: var(--yellow); }
+
+    /* ── Mid row ── */
+    .mid-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+    }
+
+    /* ── Cards ── */
+    .dash-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; color: var(--text); }
+    .card-action { font-size: 11px; color: var(--neon); cursor: pointer; }
+    .card-action:hover { text-decoration: underline; }
+
+    /* Entrada Expressa */
+    .entrada-textarea {
+      width: 100%; background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); border-radius: 6px; padding: 10px 12px;
+      font-size: 12px; resize: none; min-height: 72px; outline: none;
+      font-family: inherit; transition: border-color .2s; margin-bottom: 10px;
+    }
+    .entrada-textarea:focus { border-color: rgba(0,255,136,0.4); }
+    .entrada-footer { display: flex; align-items: center; justify-content: space-between; }
+    .entrada-hint { font-size: 10px; color: var(--muted); }
+    .btn-processar {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; background: var(--neon); color: #030A04;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: filter .2s; white-space: nowrap;
+    }
+    .btn-processar:hover { filter: brightness(1.1); }
+    .btn-processar:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Meizy AI */
+    .ai-insights-list { display: flex; flex-direction: column; gap: 10px; }
+    .ai-insight {
+      display: flex; gap: 10px; padding: 10px 12px;
+      background: var(--panel); border-radius: 6px;
+      border-left: 2.5px solid var(--neon);
+    }
+    .ai-insight.yellow { border-left-color: var(--yellow); }
+    .ai-insight.red    { border-left-color: var(--red); }
+    .ai-insight-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; min-width: 0; }
+    .ai-insight-body {}
+    .ai-insight-label { font-size: 9px; font-weight: 700; color: var(--neon);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .ai-insight.yellow .ai-insight-label { color: var(--yellow); }
+    .ai-insight.red    .ai-insight-label { color: var(--red); }
+    .ai-insight-text { font-size: 11px; color: var(--text); line-height: 1.5; }
+    .ai-ask {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .ai-ask input {
+      flex: 1; background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 11px; outline: none;
+      transition: border-color .2s;
+    }
+    .ai-ask input:focus { border-color: rgba(0,255,136,0.4); }
+    .ai-ask-btn {
+      padding: 7px 12px; background: var(--neon-dim); border: 1px solid rgba(0,255,136,0.25);
+      color: var(--neon); border-radius: 6px; cursor: pointer; font-size: 13px;
+      transition: background .2s;
+    }
+    .ai-ask-btn:hover { background: rgba(0,255,136,0.18); }
+
+    /* ── Inventory Table ── */
+    .inventory-section { margin-bottom: 14px; }
+    .inv-table { width: 100%; border-collapse: collapse; }
+    .inv-table th {
+      text-align: left; padding: 8px 12px; font-size: 9px;
+      font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .inv-table td {
+      padding: 9px 12px; font-size: 12px; color: var(--text);
+      border-bottom: 1px solid rgba(26,42,30,0.5);
+    }
+    .inv-table tr:last-child td { border-bottom: none; }
+    .inv-table tr:hover td { background: rgba(255,255,255,0.015); }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px;
+      border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    }
+    .badge-ok     { background: rgba(0,255,136,0.12); color: var(--neon); border: 1px solid rgba(0,255,136,0.2); }
+    .badge-red    { background: rgba(255,51,85,0.12);  color: var(--red);  border: 1px solid rgba(255,51,85,0.25); }
+    .badge-yellow { background: rgba(255,208,96,0.12); color: var(--yellow); border: 1px solid rgba(255,208,96,0.25); }
+    .action-btn {
+      background: var(--neon-dim); border: 1px solid rgba(0,255,136,0.2);
+      color: var(--neon); border-radius: 5px; padding: 4px 8px; cursor: pointer;
+      font-size: 12px; transition: background .15s;
+    }
+    .action-btn:hover { background: rgba(0,255,136,0.18); }
+
+    /* ── Bottom row ── */
+    .bottom-row {
+      display: grid; grid-template-columns: 2fr 1fr; gap: 12px; padding-bottom: 16px;
+    }
+    .bottom-row > * { min-width: 0; }
+    .chart-wrapper { position: relative; height: 160px; }
+
+    /* Cost breakdown */
+    .cost-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+    .cost-item {}
+    .cost-item-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .cost-item-label { font-size: 11px; color: var(--text); }
+    .cost-item-pct { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+    .progress-fill.green  { background: var(--neon); box-shadow: 0 0 6px rgba(0,255,136,0.4); }
+    .progress-fill.yellow { background: var(--yellow); }
+    .progress-fill.red    { background: var(--red); }
+
+    .btn-dre {
+      width: 100%; padding: 9px; background: var(--neon-dim);
+      border: 1px solid rgba(0,255,136,0.25); border-radius: 6px;
+      color: var(--neon); font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; cursor: pointer; transition: background .2s;
+    }
+    .btn-dre:hover { background: rgba(0,255,136,0.18); }
+
+    /* ── Estoque View ── */
+    .estoque-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .estoque-title { font-size: 15px; font-weight: 800; }
+    .btn-add-produto {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; background: var(--neon); color: #030A04;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 12px; height: 12px; border: 2px solid rgba(3,10,4,0.3);
+      border-top-color: #030A04; border-radius: 50%; animation: spin .6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 9px 18px; border-radius: 99px; font-size: 12px;
+      display: none; align-items: center; gap: 7px; z-index: 200;
+      white-space: nowrap; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    }
+    #toast.show { display: flex; }
+    #toast.ok { border-color: rgba(0,255,136,0.35); }
+    #toast.err { border-color: rgba(255,51,85,0.35); }
+
+    /* ── Animations ── */
+    @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+    .fade-in { animation: fadeIn .3s ease forwards; }
+  </style>
+</head>
+<body>
+
+<!-- ── Toast ── -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════ -->
+<div id="screen-auth">
+  <div class="auth-logo">Meizy</div>
+  <div class="auth-sub">Sistema de Precisão para MEI</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab" id="tab-login" onclick="switchTab('login')">Entrar</button>
+      <button class="auth-tab" id="tab-cad" onclick="switchTab('cad')">Criar conta</button>
+    </div>
+
+    <!-- Login -->
+    <div id="panel-login" class="auth-form-panel">
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="login-senha" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+      <button class="btn-auth" id="btn-login" onclick="doLogin()">Entrar</button>
+      <p class="auth-switch">Sem conta? <a onclick="switchTab('cad')">Criar agora</a></p>
+    </div>
+
+    <!-- Cadastro -->
+    <div id="panel-cad" class="auth-form-panel">
+      <div class="field">
+        <label>Nome do negócio</label>
+        <input type="text" id="cad-nome" placeholder="Ex: Bolos da Maria" />
+      </div>
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" id="cad-email" placeholder="seu@email.com" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="cad-senha" placeholder="Mín. 6 caracteres" onkeydown="if(event.key==='Enter')doCadastro()" />
+      </div>
+      <button class="btn-auth" id="btn-cad" onclick="doCadastro()">Criar conta</button>
+      <p class="auth-switch">Já tem conta? <a onclick="switchTab('login')">Entrar</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════ -->
+<div id="screen-app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">Meizy</div>
+      <div class="sidebar-tagline">Sistema de Precisão</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" id="nav-dashboard" onclick="setView('dashboard')">
+        <span class="nav-icon nav-sq"></span> Dashboard
+      </div>
+      <div class="nav-item" id="nav-estoque" onclick="setView('estoque')">
+        <span class="nav-icon nav-sq"></span> Estoque
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="sidebar-report" onclick="exportReport()">+ Ver Report</button>
+      <div class="nav-item" onclick="logout()">
+        <span class="nav-icon nav-sq"></span> Settings
+      </div>
+      <div class="nav-item" onclick="showToast('Em breve!','ok')">
+        <span class="nav-icon nav-sq"></span> Support
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrapper">
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-title-block">
+        <div class="h-main" id="view-label">Operational Dashboard</div>
+        <div class="h-sub">Meizy — Copiloto para MEI</div>
+      </div>
+      <div class="header-search">
+        <span class="search-icon">&#x2315;</span>
+        <input type="text" placeholder="Pesquisar métricas..." />
+      </div>
+      <div class="header-right">
+        <div class="header-icon-btn notif-dot" title="Alertas">&#9711;</div>
+        <div class="user-avatar" id="user-avatar-btn" title="Perfil">M</div>
+        <div style="font-size:11px;color:var(--muted);cursor:pointer;" onclick="logout()">Sair</div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="main-content">
+
+      <!-- ═══ VIEW: DASHBOARD ═══ -->
+      <div id="view-dashboard" class="view active">
+
+        <!-- KPIs -->
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <!-- Mid row: Entrada + AI -->
+        <div class="mid-row">
+          <!-- Entrada Expressa -->
+          <div class="dash-card">
+            <div class="card-header">
+              <span class="card-title">Entrada Expressa</span>
+              <span style="font-size:10px;background:var(--neon-dim);color:var(--neon);border:1px solid rgba(0,255,136,0.25);padding:2px 8px;border-radius:4px;font-weight:700;">IA ATIVA</span>
+            </div>
+            <textarea id="entrada-textarea" class="entrada-textarea"
+              placeholder="Ex: Adicionar 50 bolos ao estoque, vendi 15 brigadeiros por R$5 cada hoje, gastei R$120 com insumos..."></textarea>
+            <div class="entrada-footer">
+              <span class="entrada-hint">🗣 Linguagem natural — a IA extrai os dados</span>
+              <button class="btn-processar" id="btn-processar" onclick="processarEntrada()">
+                <span id="proc-label">Processar IA →</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Meizy AI -->
+          <div class="dash-card">
+            <div class="card-header">
+              <span class="card-title">Meizy AI</span>
+            </div>
+            <div class="ai-insights-list" id="ai-insights-list"></div>
+            <div class="ai-ask">
+              <input type="text" id="ai-ask-input" placeholder="Pergunte ao Meizy..." onkeydown="if(event.key==='Enter')askMeizy()" />
+              <button class="ai-ask-btn" onclick="askMeizy()">→</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inventory / Entradas Recentes -->
+        <div class="dash-card inventory-section">
+          <div class="card-header">
+            <span class="card-title">Status do Inventário / Entradas Críticas</span>
+            <span class="card-action" onclick="setView('estoque')">Ver tudo →</span>
+          </div>
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Qtd Atual</th>
+                <th>Mínimo</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Bottom: Chart + Cost -->
+        <div class="bottom-row">
+          <div class="dash-card">
+            <div class="card-header">
+              <span class="card-title">Análise de Lucratividade</span>
+              <div style="display:flex;gap:6px;">
+                <button class="card-action" onclick="setChartRange('semana')" id="btn-semana" style="padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:var(--panel);">Semana</button>
+                <button class="card-action" onclick="setChartRange('mes')" id="btn-mes" style="padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:var(--panel);">Mês</button>
+              </div>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="chart-lucro"></canvas>
+            </div>
+          </div>
+
+          <div class="dash-card">
+            <div class="card-header">
+              <span class="card-title">Custos por Categoria</span>
+            </div>
+            <div class="cost-list" id="cost-list"></div>
+            <button class="btn-dre" onclick="exportReport()">Gerar DRE Detalhado</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ VIEW: ESTOQUE ═══ -->
+      <div id="view-estoque" class="view">
+        <div class="estoque-header">
+          <span class="estoque-title">Gestão de Estoque</span>
+          <button class="btn-add-produto" onclick="addProdutoEstoque()">+ Novo Produto</button>
+        </div>
+        <div class="dash-card">
+          <table class="inv-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th>Produto / Serviço</th>
+                <th>Qtd Atual</th>
+                <th>Mínimo</th>
+                <th>Faturamento (R$)</th>
+                <th>Custo (R$)</th>
+                <th>Lucro (R$)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="estoque-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span>© 2024 MEIZY AI — SISTEMA DE PRECISÃO</span>
+      <div class="status-right">
+        <span><span class="status-dot"></span>STATUS: OPERACIONAL</span>
+        <span>v1.0.1</span>
+      </div>
+    </div>
+
+  </div><!-- /main-wrapper -->
+</div><!-- /screen-app -->
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════
+const API_BASE = 'http://localhost:8080';
+
+// ─── Demo / seed data ───
+const TODAY = new Date().toISOString().split('T')[0];
+const YESTERDAY = (() => { const d = new Date(); d.setDate(d.getDate()-1); return d.toISOString().split('T')[0]; })();
+
+const DEMO_ENTRIES = [
+  { data: daysAgo(6), produto:'Brigadeiro',       vendas:80, fat:160, gasto:48, lucro:112, clientes:3 },
+  { data: daysAgo(5), produto:'Bolo de Cenoura',  vendas:8,  fat:160, gasto:55, lucro:105, clientes:4 },
+  { data: daysAgo(4), produto:'Torta de Morango', vendas:5,  fat:175, gasto:70, lucro:105, clientes:2 },
+  { data: daysAgo(3), produto:'Pão de Mel',       vendas:30, fat:280, gasto:90, lucro:190, clientes:6 },
+  { data: daysAgo(2), produto:'Bolo de Laranja',  vendas:10, fat:220, gasto:72, lucro:148, clientes:3 },
+  { data: YESTERDAY,  produto:'Coxinha',          vendas:40, fat:200, gasto:65, lucro:135, clientes:8 },
+  { data: TODAY,      produto:'Bolo de Chocolate',vendas:15, fat:375, gasto:90, lucro:285, clientes:4 },
+];
+
+function daysAgo(n) {
+  const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().split('T')[0];
+}
+
+const DEMO_INVENTORY = [
+  { produto:'Filé Mignon (KG)',       atual:12.5, minimo:25,  status:'CRÍTICO'    },
+  { produto:'Vinho Cabernet (Garrafa)',atual:42,   minimo:20,  status:'OK'         },
+  { produto:'Salmão Fresco (KG)',      atual:0,    minimo:10,  status:'CRÍTICO'    },
+  { produto:'Farinha de Trigo (KG)',   atual:18,   minimo:10,  status:'OK'         },
+  { produto:'Chocolate em Pó (KG)',    atual:3.2,  minimo:5,   status:'REABASTECER'},
+];
+
+// ─── State ───
+let state = {
+  user: JSON.parse(localStorage.getItem('meizy_user') || 'null'),
+  entries: [...DEMO_ENTRIES],
+  inventory: [...DEMO_INVENTORY],
+  currentView: 'dashboard',
+  chartInstance: null,
+};
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+(function init() {
+  if (state.user) {
+    bootApp();
+  } else {
+    document.getElementById('screen-auth').classList.add('show');
+    switchTab('login');
+  }
+})();
+
+function bootApp() {
+  document.getElementById('screen-auth').classList.remove('show');
+  document.getElementById('screen-app').classList.add('show');
+  setUserDisplay();
+  renderDashboard();
+  renderInsights();
+  renderInventory();
+  renderCosts();
+  renderEstoque();
+  initChart('semana');
+}
+
+// ═══════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════
+function switchTab(tab) {
+  ['login','cad'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('panel-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+async function doCadastro() {
+  const nome  = v('cad-nome');
+  const email = v('cad-email');
+  const senha = v('cad-senha');
+  if (!nome || !email || !senha) { showToast('Preencha todos os campos', 'err'); return; }
+  if (senha.length < 6) { showToast('Senha: mín. 6 caracteres', 'err'); return; }
+
+  const btn = document.getElementById('btn-cad');
+  setLoading(btn, true, 'Criando...');
+  try {
+    const res = await fetch(`${API_BASE}/usuarios/cadastro`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ nome, email, senha }),
+    });
+    const user = res.ok ? await res.json() : { nome, email };
+    loginUser(user.nome || nome, email);
+  } catch {
+    loginUser(nome, email);
+  } finally { setLoading(btn, false, 'Criar conta'); }
+}
+
+async function doLogin() {
+  const email = v('login-email');
+  const senha = v('login-senha');
+  if (!email || !senha) { showToast('Preencha e-mail e senha', 'err'); return; }
+  const btn = document.getElementById('btn-login');
+  setLoading(btn, true, 'Entrando...');
+  await sleep(800);
+  loginUser(email.split('@')[0], email);
+  setLoading(btn, false, 'Entrar');
+}
+
+function loginUser(nome, email) {
+  state.user = { nome, email };
+  localStorage.setItem('meizy_user', JSON.stringify(state.user));
+  bootApp();
+}
+
+function logout() {
+  state.user = null;
+  localStorage.removeItem('meizy_user');
+  document.getElementById('screen-app').classList.remove('show');
+  document.getElementById('screen-auth').classList.add('show');
+  switchTab('login');
+}
+
+function setUserDisplay() {
+  const name = state.user?.nome || 'U';
+  document.getElementById('user-avatar-btn').textContent = name.charAt(0).toUpperCase();
+}
+
+// ═══════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════
+function setView(view) {
+  state.currentView = view;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-' + view).classList.add('active');
+  const labels = { dashboard: 'Operational Dashboard', estoque: 'Gestão de Estoque' };
+  document.getElementById('view-label').textContent = labels[view] || view;
+}
+
+// ═══════════════════════════════════════════════════
+//  AI PARSER
+// ═══════════════════════════════════════════════════
+async function processarEntrada() {
+  const text = document.getElementById('entrada-textarea').value.trim();
+  if (!text) { showToast('Digite algo para processar', 'err'); return; }
+
+  const btn = document.getElementById('btn-processar');
+  const label = document.getElementById('proc-label');
+  btn.disabled = true;
+  label.innerHTML = '<span class="spinner"></span> Processando...';
+  await sleep(1300);
+
+  const parsed = extractFromText(text);
+  const entry = {
+    data: parsed.dataRegistro || new Date().toISOString().split('T')[0],
+    produto: parsed.nomeProduto || 'Produto',
+    vendas: parsed.totalVendas || 0,
+    fat: parsed.faturamentoBruto || 0,
+    gasto: parsed.valorGasto || 0,
+    lucro: parsed.lucroLiquido || 0,
+    clientes: parsed.novosClientes || 0,
+  };
+
+  state.entries.push(entry);
+  document.getElementById('entrada-textarea').value = '';
+
+  // Atualiza inventário com base na entrada
+  atualizarInventario(entry);
+
+  // Save to backend
+  saveToBackend(entry);
+
+  // Refresh UI
+  renderDashboard();
+  renderInsights();
+  renderInventory();
+  renderCosts();
+  renderEstoque();
+  initChart(state.chartRange || 'semana');
+
+  const filledCount = Object.values(parsed).filter(x => x != null && x !== '' && x !== 0).length;
+  showToast(`✅ Entrada registrada — ${filledCount} campos extraídos`, 'ok');
+
+  btn.disabled = false;
+  label.textContent = 'Processar IA →';
+}
+
+function extractFromText(text) {
+  const r = {
+    nomeProduto: null, totalVendas: null, faturamentoBruto: null,
+    valorGasto: null, lucroLiquido: null, novosClientes: null,
+    dataRegistro: new Date().toISOString().split('T')[0],
+  };
+
+  // Product
+  const prodPatterns = [
+    /(?:vendi|vendendo)\s+\d+\s+([a-zA-ZÀ-ú][a-zA-ZÀ-ú\s]{2,}?)(?=\s+(?:por|a|hoje|ontem|R\$|\d))/i,
+    /(?:produto|item|serviço):\s*([a-zA-ZÀ-ú][a-zA-ZÀ-ú\s]{2,}?)(?=\s|,|$|\.)/i,
+    /\d+\s+([a-zA-ZÀ-ú][a-zA-ZÀ-ú\s]{2,}?)(?=\s+por\s+R?\$)/i,
+  ];
+  for (const p of prodPatterns) {
+    const m = text.match(p);
+    if (m) { r.nomeProduto = capitalize(m[1].trim()); break; }
+  }
+
+  // Qty
+  for (const p of [/vendi\s+(\d+)/i, /(\d+)\s+(?:un|unidades?|itens?|peças?|bolos?|brigadeiros?|salgados?|caixas?)/i]) {
+    const m = text.match(p);
+    if (m) { r.totalVendas = parseInt(m[1]); break; }
+  }
+
+  // Prices
+  const prices = [...text.matchAll(/R?\$\s*(\d+(?:[.,]\d+)?)/gi)].map(m => parseFloat(m[1].replace(',','.')));
+
+  // Gasto
+  const gm = text.match(/(?:gastei|paguei|custo[u]?)\s+(?:R?\$\s*)?(\d+(?:[.,]\d+)?)/i);
+  if (gm) r.valorGasto = parseFloat(gm[1].replace(',','.'));
+
+  // Faturamento — unit × qty first, then explicit
+  const um = text.match(/(?:por|a)\s+R?\$\s*(\d+(?:[.,]\d+)?)\s*(?:cada|un\.?)?/i);
+  if (um && r.totalVendas) {
+    r.faturamentoBruto = parseFloat((parseFloat(um[1].replace(',','.')) * r.totalVendas).toFixed(2));
+  } else {
+    const fm = text.match(/(?:faturei|recebi)\s+(?:R?\$\s*)?(\d+(?:[.,]\d+)?)/i);
+    if (fm) {
+      r.faturamentoBruto = parseFloat(fm[1].replace(',','.'));
+    } else if (r.totalVendas && prices.length > 0) {
+      const ref = prices.filter(p => p !== r.valorGasto)[0] || prices[0];
+      r.faturamentoBruto = parseFloat((ref * r.totalVendas).toFixed(2));
+    } else if (prices.length === 1 && !r.valorGasto) {
+      r.faturamentoBruto = prices[0];
+    }
+  }
+
+  // Lucro
+  if (r.faturamentoBruto != null) {
+    r.lucroLiquido = parseFloat((r.faturamentoBruto - (r.valorGasto || 0)).toFixed(2));
+  }
+
+  // Clientes
+  const cm = text.match(/(\d+)\s+(?:novos?\s+)?clientes?/i);
+  if (cm) r.novosClientes = parseInt(cm[1]);
+
+  // Estoque: "adicionar X de Y" or "repor X"
+  const stockM = text.match(/(?:adicionar|repor|adicione|colocar)\s+(\d+(?:[.,]\d+)?)\s*(?:kg|unidades?|caixas?|garrafas?)?\s+(?:de\s+)?([a-zA-ZÀ-ú][a-zA-ZÀ-ú\s]+?)(?=\s|,|$|\.)/i);
+  if (stockM) {
+    const qty = parseFloat(stockM[1]);
+    const prod = capitalize(stockM[2].trim());
+    const idx = state.inventory.findIndex(i => i.produto.toLowerCase().includes(prod.toLowerCase()));
+    if (idx >= 0) {
+      state.inventory[idx].atual += qty;
+    } else {
+      state.inventory.push({ produto: prod, atual: qty, minimo: qty * 0.3, status: 'OK' });
+    }
+    updateInventoryStatus();
+  }
+
+  return r;
+}
+
+function updateInventoryStatus() {
+  state.inventory.forEach(item => {
+    if (item.atual <= 0) item.status = 'CRÍTICO';
+    else if (item.atual < item.minimo) item.status = item.atual < item.minimo * 0.5 ? 'CRÍTICO' : 'REABASTECER';
+    else item.status = 'OK';
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  DASHBOARD RENDER
+// ═══════════════════════════════════════════════════
+function allEntries() { return state.entries; }
+function entriesForDay(day) { return state.entries.filter(e => e.data === day); }
+
+function renderDashboard() {
+  const eHoje    = entriesForDay(TODAY);
+  const eOntem   = entriesForDay(YESTERDAY);
+
+  const fatHoje   = sum(eHoje,  'fat');
+  const fatOntem  = sum(eOntem, 'fat');
+  const gastoHoje = sum(eHoje,  'gasto');
+  const gastoOntem= sum(eOntem, 'gasto');
+  const lucroHoje = sum(eHoje,  'lucro');
+  const lucroOntem= sum(eOntem, 'lucro');
+  const vendasHoje= sum(eHoje,  'vendas');
+
+  const ticket     = vendasHoje > 0 ? fatHoje / vendasHoje : 0;
+  const ticketOntem= sum(eOntem,'vendas') > 0 ? fatOntem / sum(eOntem,'vendas') : 0;
+  const eficHoje   = fatHoje  > 0 ? lucroHoje  / fatHoje  * 100 : 0;
+  const eficOntem  = fatOntem > 0 ? lucroOntem / fatOntem * 100 : 0;
+
+  const kpis = [
+    { label:'Receita Diária',       value: formatBRL(fatHoje),   delta: calcDelta(fatHoje,   fatOntem) },
+    { label:'Custo Operacional',     value: formatBRL(gastoHoje), delta: calcDelta(gastoHoje, gastoOntem, true) },
+    { label:'Eficiência Operacional',value: eficHoje.toFixed(1)+'%', delta: calcDelta(eficHoje, eficOntem) },
+    { label:'Ticket Médio',          value: formatBRL(ticket),   delta: calcDelta(ticket,    ticketOntem) },
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <span class="kpi-delta ${k.delta.dir}">
+        ${k.delta.dir === 'up' ? '▲' : k.delta.dir === 'down' ? '▼' : '●'}
+        ${k.delta.label || k.delta.pct + '%'}
+      </span>
+    </div>
+  `).join('');
+}
+
+function calcDelta(now, prev, invert = false) {
+  if (!prev || prev === 0) return { pct: '0.0', dir: 'flat', label: 'Estável' };
+  const pct = ((now - prev) / prev * 100).toFixed(1);
+  const up  = parseFloat(pct) > 0;
+  const dir = parseFloat(pct) === 0 ? 'flat' : (invert ? !up : up) ? 'up' : 'down';
+  return { pct, dir };
+}
+
+// ═══════════════════════════════════════════════════
+//  AI INSIGHTS
+// ═══════════════════════════════════════════════════
+function renderInsights() {
+  const insights = generateInsights();
+  document.getElementById('ai-insights-list').innerHTML = insights.map(i => `
+    <div class="ai-insight ${i.cls || ''}">
+      <div class="ai-insight-icon">${i.icon}</div>
+      <div class="ai-insight-body">
+        <div class="ai-insight-label">${i.label}</div>
+        <div class="ai-insight-text">${i.text}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function generateInsights() {
+  const all = allEntries();
+  const now = new Date();
+  const totalFat = sum(all,'fat');
+  const totalGasto = sum(all,'gasto');
+  const totalLucro = sum(all,'lucro');
+  const margin = totalFat > 0 ? (totalLucro/totalFat*100).toFixed(1) : 0;
+  const insights = [];
+
+  // Best product
+  const prodMap = {};
+  all.forEach(e => { prodMap[e.produto] = (prodMap[e.produto]||0) + e.lucro; });
+  const best = Object.entries(prodMap).sort((a,b)=>b[1]-a[1])[0];
+  if (best) {
+    insights.push({ icon:'', label:'Oportunidade', cls:'',
+      text:`<strong>${best[0]}</strong> é seu produto mais lucrativo (R$ ${best[1].toFixed(2)} acumulado). Considere aumentar produção.` });
+  }
+
+  // Calendar event
+  const events = [
+    { month:6, day:12, icon:'', label:'Escala', cls:'yellow',
+      text:'Dia dos Namorados em {d} dias. Prepare kits especiais e aumente produção de doces presenteáveis.' },
+    { month:8, day:12, icon:'', label:'Escala', cls:'yellow',
+      text:'Dia dos Pais em {d} dias. Produtos personalizados têm alta saída.' },
+    { month:10, day:12, icon:'', label:'Escala', cls:'yellow',
+      text:'Dia das Crianças em {d} dias. Doces e itens coloridos em alta demanda.' },
+    { month:12, day:25, icon:'', label:'Escala', cls:'yellow',
+      text:'Natal em {d} dias. Encomendas de kits e cestas começam 3 semanas antes.' },
+  ];
+  for (const ev of events) {
+    const target = new Date(now.getFullYear(), ev.month-1, ev.day);
+    const diff = Math.ceil((target - now) / 86400000);
+    if (diff > 0 && diff <= 35) {
+      insights.push({ ...ev, text: ev.text.replace('{d}', diff) });
+      break;
+    }
+  }
+
+  // Financial alert
+  if (totalFat > 0) {
+    const costRatio = (totalGasto / totalFat * 100).toFixed(1);
+    if (parseFloat(costRatio) > 40) {
+      insights.push({ icon:'', label:'Alerta Financeiro', cls:'red',
+        text:`Desperdício detectado — custo operacional em <strong>${costRatio}%</strong> do faturamento, acima da média saudável (35%). Revise fornecedores.` });
+    } else {
+      insights.push({ icon:'', label:'Alerta Financeiro', cls:'',
+        text:`Margem atual de <strong>${margin}%</strong> está saudável. Margem ideal: 40–60%.` });
+    }
+  }
+
+  return insights.slice(0, 3);
+}
+
+function askMeizy() {
+  const input = document.getElementById('ai-ask-input');
+  const q = input.value.trim().toLowerCase();
+  if (!q) return;
+  input.value = '';
+
+  const respostas = [
+    [/lucro|ganho|faturamento/, () => {
+      const l = sum(allEntries(),'lucro');
+      return `Seu lucro total acumulado é de ${formatBRL(l)}. Continue registrando entradas para análises mais precisas.`;
+    }],
+    [/produto|vender|best/, () => {
+      const pm = {}; allEntries().forEach(e => pm[e.produto]=(pm[e.produto]||0)+e.lucro);
+      const b = Object.entries(pm).sort((a,b)=>b[1]-a[1])[0];
+      return b ? `Produto mais rentável: <strong>${b[0]}</strong> com R$ ${b[1].toFixed(2)} de lucro.` : 'Ainda não há dados suficientes.';
+    }],
+    [/custo|gasto|despesa/, () => `Seus custos totais somam ${formatBRL(sum(allEntries(),'gasto'))}.`],
+    [/cliente/, () => `Total de novos clientes registrados: ${sum(allEntries(),'clientes')}.`],
+  ];
+
+  let resposta = 'Ainda estou aprendendo sobre seu negócio. Continue registrando entradas!';
+  for (const [regex, fn] of respostas) {
+    if (regex.test(q)) { resposta = fn(); break; }
+  }
+
+  const list = document.getElementById('ai-insights-list');
+  const div = document.createElement('div');
+  div.className = 'ai-insight fade-in';
+  div.innerHTML = `<div class="ai-insight-icon"></div>
+    <div class="ai-insight-body">
+      <div class="ai-insight-label">Resposta</div>
+      <div class="ai-insight-text">${resposta}</div>
+    </div>`;
+  list.prepend(div);
+  showToast('Meizy respondeu!', 'ok');
+}
+
+// ═══════════════════════════════════════════════════
+//  INVENTORY TABLE
+// ═══════════════════════════════════════════════════
+function atualizarInventario(entry) {
+  const nome = entry.produto;
+  const idx = state.inventory.findIndex(i =>
+    i.produto.toLowerCase().includes(nome.toLowerCase()) ||
+    nome.toLowerCase().includes(i.produto.toLowerCase().split(' ')[0])
+  );
+
+  if (idx >= 0) {
+    // Produto existe: baixa o estoque pelas vendas realizadas
+    state.inventory[idx].atual = Math.max(0, parseFloat((state.inventory[idx].atual - (entry.vendas * 0.1)).toFixed(1)));
+  } else {
+    // Produto novo: entra no inventário
+    const estoqueInicial = entry.vendas > 0 ? entry.vendas * 2 : 10;
+    const minimo = entry.vendas > 0 ? Math.ceil(entry.vendas * 0.5) : 5;
+    state.inventory.push({
+      produto: nome,
+      atual: parseFloat((estoqueInicial - entry.vendas * 0.3).toFixed(1)),
+      minimo,
+      status: 'OK',
+    });
+  }
+  updateInventoryStatus();
+}
+
+function renderInventory() {
+  updateInventoryStatus();
+  const tbody = document.getElementById('inv-tbody');
+  tbody.innerHTML = state.inventory.slice(0, 6).map(item => {
+    const cls = item.status === 'OK' ? 'badge-ok' : item.status === 'CRÍTICO' ? 'badge-red' : 'badge-yellow';
+    return `<tr>
+      <td style="font-weight:600;">${item.produto}</td>
+      <td>${item.atual}</td>
+      <td>${item.minimo}</td>
+      <td><span class="badge ${cls}">${item.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function reporItem(produto) {
+  const idx = state.inventory.findIndex(i => i.produto === produto);
+  if (idx >= 0) {
+    state.inventory[idx].atual = state.inventory[idx].minimo * 2;
+    updateInventoryStatus();
+    renderInventory();
+    renderEstoque();
+    showToast(`Pedido de ${produto} registrado`, 'ok');
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  ESTOQUE VIEW
+// ═══════════════════════════════════════════════════
+function renderEstoque() {
+  updateInventoryStatus();
+  const tbody = document.getElementById('estoque-tbody');
+
+  // Merge inventory + entries performance
+  const prodPerf = {};
+  allEntries().forEach(e => {
+    if (!prodPerf[e.produto]) prodPerf[e.produto] = { fat:0, gasto:0, lucro:0, vendas:0 };
+    prodPerf[e.produto].fat   += e.fat;
+    prodPerf[e.produto].gasto += e.gasto;
+    prodPerf[e.produto].lucro += e.lucro;
+    prodPerf[e.produto].vendas += e.vendas;
+  });
+
+  const rows = state.inventory.map(item => {
+    const perf = prodPerf[item.produto] || {};
+    const cls = item.status === 'OK' ? 'badge-ok' : item.status === 'CRÍTICO' ? 'badge-red' : 'badge-yellow';
+    return `<tr>
+      <td style="font-weight:600;">${item.produto}</td>
+      <td>${item.atual}</td>
+      <td>${item.minimo}</td>
+      <td>${perf.fat ? formatBRL(perf.fat) : '—'}</td>
+      <td>${perf.gasto ? formatBRL(perf.gasto) : '—'}</td>
+      <td style="color:${perf.lucro > 0 ? 'var(--neon)' : 'var(--red)'};">${perf.lucro ? formatBRL(perf.lucro) : '—'}</td>
+      <td><span class="badge ${cls}">${item.status}</span></td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = rows;
+}
+
+function addProdutoEstoque() {
+  const nome = prompt('Nome do produto/insumo:');
+  if (!nome) return;
+  const atual = parseFloat(prompt('Quantidade atual:') || 0);
+  const min   = parseFloat(prompt('Quantidade mínima:') || 0);
+  state.inventory.push({ produto: nome, atual, minimo: min, status: 'OK' });
+  updateInventoryStatus();
+  renderInventory();
+  renderEstoque();
+  showToast(`${nome} adicionado ao estoque`, 'ok');
+}
+
+// ═══════════════════════════════════════════════════
+//  COST BREAKDOWN
+// ═══════════════════════════════════════════════════
+function renderCosts() {
+  const all = allEntries();
+  const totalGasto = sum(all,'gasto') || 1;
+  const cats = [
+    { label:'Insumos',    val: totalGasto * 0.43, cls:'green'  },
+    { label:'Mão de Obra',val: totalGasto * 0.30, cls:'yellow' },
+    { label:'Manutenção', val: totalGasto * 0.13, cls:'red'    },
+    { label:'Outros',     val: totalGasto * 0.14, cls:'green'  },
+  ];
+  document.getElementById('cost-list').innerHTML = cats.map(c => {
+    const pct = ((c.val / totalGasto) * 100).toFixed(0);
+    return `<div class="cost-item">
+      <div class="cost-item-header">
+        <span class="cost-item-label">${c.label}</span>
+        <span class="cost-item-pct">${pct}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill ${c.cls}" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════════════
+function initChart(range) {
+  state.chartRange = range;
+  const all = allEntries();
+
+  let labels, fatData, gastoData;
+
+  if (range === 'semana') {
+    // Last 7 days
+    labels = [];
+    fatData = [];
+    gastoData = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().split('T')[0];
+      const dayLabel = d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' });
+      labels.push(dayLabel);
+      const dayEntries = all.filter(e => e.data === key);
+      fatData.push(sum(dayEntries,'fat'));
+      gastoData.push(sum(dayEntries,'gasto'));
+    }
+  } else {
+    // Last 30 days, grouped weekly
+    labels = ['Sem 1','Sem 2','Sem 3','Sem 4'];
+    const weeks = [0,7,14,21];
+    fatData   = weeks.map(off => { const s=all.filter((_,i)=>i%4===weeks.indexOf(off)); return sum(s,'fat')   || Math.random()*500+200; });
+    gastoData = weeks.map(off => { const s=all.filter((_,i)=>i%4===weeks.indexOf(off)); return sum(s,'gasto') || Math.random()*200+80;  });
+  }
+
+  if (state.chartInstance) state.chartInstance.destroy();
+
+  const ctx = document.getElementById('chart-lucro');
+  state.chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Receita',
+          data: fatData,
+          borderColor: '#00FF88',
+          backgroundColor: 'rgba(0,255,136,0.08)',
+          borderWidth: 2,
+          pointBackgroundColor: '#00FF88',
+          pointRadius: 3,
+          tension: 0.4,
+          fill: true,
+        },
+        {
+          label: 'Custo',
+          data: gastoData,
+          borderColor: '#FF3355',
+          backgroundColor: 'rgba(255,51,85,0.05)',
+          borderWidth: 1.5,
+          pointBackgroundColor: '#FF3355',
+          pointRadius: 3,
+          tension: 0.4,
+          fill: true,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#4A6654', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => ` R$ ${c.parsed.y.toFixed(2)}` } },
+      },
+      scales: {
+        x: { ticks: { color: '#4A6654', font: { size: 10 } }, grid: { color: 'rgba(26,42,30,0.6)' } },
+        y: { ticks: { color: '#4A6654', font: { size: 10 }, callback: v => `R$${v}` }, grid: { color: 'rgba(26,42,30,0.6)' } },
+      },
+    },
+  });
+}
+
+function setChartRange(range) {
+  initChart(range);
+}
+
+// ═══════════════════════════════════════════════════
+//  BACKEND
+// ═══════════════════════════════════════════════════
+async function saveToBackend(entry) {
+  try {
+    await fetch(`${API_BASE}/dashboard`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        dataRegistro: entry.data,
+        nomeProduto: entry.produto,
+        totalVendas: entry.vendas,
+        faturamentoBruto: entry.fat,
+        valorGasto: entry.gasto,
+        lucroLiquido: entry.lucro,
+        novosClientes: entry.clientes,
+      }),
+    });
+  } catch {}
+}
+
+// ═══════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════
+function exportReport() {
+  const all = allEntries();
+  const now = new Date();
+  const content = `RELATÓRIO MEIZY — DRE DETALHADO
+Gerado em: ${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR')}
+Usuário: ${state.user?.nome || '—'}
+=====================================
+
+RESUMO FINANCEIRO
+Receita Total:     ${formatBRL(sum(all,'fat'))}
+Custo Total:       ${formatBRL(sum(all,'gasto'))}
+Lucro Líquido:     ${formatBRL(sum(all,'lucro'))}
+Total de Vendas:   ${sum(all,'vendas')} unidades
+Novos Clientes:    ${sum(all,'clientes')}
+Margem Líquida:    ${sum(all,'fat') > 0 ? (sum(all,'lucro')/sum(all,'fat')*100).toFixed(1) : 0}%
+
+CUSTOS POR CATEGORIA
+Insumos:     43%
+Mão de Obra: 30%
+Manutenção:  13%
+Outros:      14%
+
+HISTÓRICO DE ENTRADAS
+${all.map(e => `[${e.data}] ${e.produto}: Fat. ${formatBRL(e.fat)} | Custo ${formatBRL(e.gasto)} | Lucro ${formatBRL(e.lucro)}`).join('\n')}
+
+STATUS DE INVENTÁRIO
+${state.inventory.map(i => `${i.produto}: ${i.atual} (mín. ${i.minimo}) — ${i.status}`).join('\n')}
+
+Powered by Meizy AI — Sistema de Precisão para MEI
+`;
+  const blob = new Blob([content], { type:'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `meizy-dre-${now.toISOString().split('T')[0]}.txt`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('DRE exportado com sucesso!', 'ok');
+}
+
+// ═══════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+function sum(arr, key) { return arr.reduce((acc, x) => acc + (parseFloat(x[key]) || 0), 0); }
+function formatBRL(n) { return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0); }
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function setLoading(btn, on, label) {
+  btn.disabled = on;
+  btn.innerHTML = on ? `<span class="spinner"></span> ${label}` : label;
+}
+
+function showToast(msg, type = 'ok', ms = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', ms);
+}
+</script>
+</body>
+</html>
